@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>explorer-mcp dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>explorer-mcp</h1>
+    <p>Test your MCP tools in the browser</p>
+  </header>
+
+  <main>
+    <!-- list_files -->
+    <section class="card" id="card-list">
+      <h2><span class="badge">tool</span> list_files</h2>
+      <p class="desc">List files and directories at a given path.</p>
+      <form data-endpoint="/api/list">
+        <label>
+          path
+          <input type="text" name="path" placeholder="/Users/you/Documents" required />
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" name="recursive" /> recursive
+        </label>
+        <button type="submit">Run</button>
+      </form>
+      <pre class="output" id="output-list"><span class="placeholder">Results will appear here</span></pre>
+    </section>
+
+    <!-- read_file -->
+    <section class="card" id="card-read">
+      <h2><span class="badge">tool</span> read_file</h2>
+      <p class="desc">Read the text content of a file (max 1 MB).</p>
+      <form data-endpoint="/api/read">
+        <label>
+          path
+          <input type="text" name="path" placeholder="/Users/you/Documents/notes.txt" required />
+        </label>
+        <button type="submit">Run</button>
+      </form>
+      <pre class="output" id="output-read"><span class="placeholder">Results will appear here</span></pre>
+    </section>
+
+    <!-- search_files -->
+    <section class="card" id="card-search">
+      <h2><span class="badge">tool</span> search_files</h2>
+      <p class="desc">Search for files by name or content.</p>
+      <form data-endpoint="/api/search">
+        <label>
+          root
+          <input type="text" name="root" placeholder="/Users/you/Documents" required />
+        </label>
+        <label>
+          query
+          <input type="text" name="query" placeholder="readme" required />
+        </label>
+        <label>
+          type
+          <select name="type">
+            <option value="name">name</option>
+            <option value="content">content</option>
+          </select>
+        </label>
+        <label>
+          maxResults
+          <input type="number" name="maxResults" value="20" min="1" max="200" />
+        </label>
+        <button type="submit">Run</button>
+      </form>
+      <pre class="output" id="output-search"><span class="placeholder">Results will appear here</span></pre>
+    </section>
+
+    <!-- get_metadata -->
+    <section class="card" id="card-meta">
+      <h2><span class="badge">tool</span> get_metadata</h2>
+      <p class="desc">Get metadata for a file or directory.</p>
+      <form data-endpoint="/api/metadata">
+        <label>
+          path
+          <input type="text" name="path" placeholder="/Users/you/Documents" required />
+        </label>
+        <button type="submit">Run</button>
+      </form>
+      <pre class="output" id="output-meta"><span class="placeholder">Results will appear here</span></pre>
+    </section>
+  </main>
+
+  <script>
+    const outputIds = {
+      "/api/list": "output-list",
+      "/api/read": "output-read",
+      "/api/search": "output-search",
+      "/api/metadata": "output-meta",
+    };
+
+    document.querySelectorAll("form[data-endpoint]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const endpoint = form.dataset.endpoint;
+        const outputEl = document.getElementById(outputIds[endpoint]);
+        outputEl.textContent = "Loading…";
+        outputEl.className = "output loading";
+
+        const data = {};
+        new FormData(form).forEach((value, key) => {
+          if (key === "recursive") {
+            data[key] = true;
+          } else if (key === "maxResults") {
+            data[key] = Number(value);
+          } else {
+            data[key] = value;
+          }
+        });
+
+        // Handle unchecked checkbox (FormData omits it)
+        if (endpoint === "/api/list" && data.recursive === undefined) {
+          data.recursive = false;
+        }
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const json = await res.json();
+          outputEl.textContent = JSON.stringify(json, null, 2);
+          outputEl.className = json.ok ? "output success" : "output error";
+        } catch (err) {
+          outputEl.textContent = String(err);
+          outputEl.className = "output error";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

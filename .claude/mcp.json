@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "explorer": {
+      "command": "node",
+      "args": ["/Users/shayan.mirzaei/Documents/code/explorer-mcp/dist/index.js"],
+      "env": {
+        "ALLOWED_ROOT": "/Users/shayan.mirzaei"
+      }
+    }
+  }
+}
